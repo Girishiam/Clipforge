@@ -472,7 +472,7 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
           </span>
 
           {/* Anchor mode selector */}
-          <div className="flex items-center space-x-1 text-[11px] font-mono">
+          <div className="flex flex-wrap items-center gap-1 text-[11px] font-mono">
             <span className="text-olive mr-1">Anchor:</span>
             <button
               onClick={() => setPresetAnchor('start-at-playhead')}
@@ -529,16 +529,16 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
       </div>
 
       {/* Action Toolbar: Preview, Loop, Add to Shelf, Download */}
-      <div className="pt-4 border-t border-stone flex flex-wrap items-center justify-between gap-3">
+      <div className="pt-4 border-t border-stone flex flex-col sm:flex-row sm:flex-wrap sm:items-center sm:justify-between gap-3">
         {/* Playback Controls */}
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-2">
           <button
             onClick={() => {
               if (isStartFocused) handleCommitStart();
               if (isEndFocused) handleCommitEnd();
               onPreviewSelection();
             }}
-            className="px-3.5 py-2 bg-surface hover:bg-stone border border-stone text-botanical text-xs font-medium rounded flex items-center space-x-1.5 shadow-minimal transition-colors"
+            className="flex-1 sm:flex-none justify-center px-3.5 py-2.5 sm:py-2 bg-surface hover:bg-stone border border-stone text-botanical text-xs font-medium rounded flex items-center space-x-1.5 shadow-minimal transition-colors"
           >
             <Play className="w-3.5 h-3.5 text-coral fill-coral" />
             <span>Preview Selection</span>
@@ -546,7 +546,7 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
 
           <button
             onClick={onToggleLoop}
-            className={`px-3 py-2 border rounded text-xs font-medium flex items-center space-x-1.5 transition-colors ${
+            className={`px-3 py-2.5 sm:py-2 border rounded text-xs font-medium flex items-center space-x-1.5 transition-colors ${
               isLooping
                 ? 'bg-lime border-lime-dark text-botanical font-semibold'
                 : 'bg-surface hover:bg-stone border-stone text-botanical'
@@ -559,104 +559,109 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
         </div>
 
         {/* Clip Name & Save / Download */}
-        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 flex-1 sm:justify-end">
           <input
             type="text"
             value={clipName}
             onChange={(e) => setClipName(e.target.value)}
             placeholder="Clip label (optional)..."
-            className="px-3 py-2 bg-ivory border border-stone rounded text-xs text-botanical w-36 focus:w-44 transition-all"
+            className="w-full sm:w-36 sm:focus:w-44 px-3 py-2 bg-ivory border border-stone rounded text-base sm:text-xs text-botanical transition-all"
           />
 
-          <button
-            onClick={() => {
-              if (isStartFocused) handleCommitStart();
-              if (isEndFocused) handleCommitEnd();
-              if (validation.isValid) {
-                onAddClip(clipName);
-              }
-            }}
-            disabled={!validation.isValid}
-            className={`px-3 py-2 text-xs font-semibold rounded flex items-center space-x-1.5 transition-colors ${
-              validation.isValid
-                ? 'bg-botanical text-white hover:bg-botanical-light'
-                : 'bg-stone text-olive cursor-not-allowed'
-            }`}
-            title="Save range to Multi-Clip shelf"
-          >
-            <Plus className="w-3.5 h-3.5 text-lime" />
-            <span>Save Clip</span>
-          </button>
-
-          {/* 1-Click Direct Clip Download Button */}
-          <button
-            onClick={() => {
-              if (isStartFocused) handleCommitStart();
-              if (isEndFocused) handleCommitEnd();
-              if (validation.isValid) {
-                onQuickExport();
-              }
-            }}
-            disabled={!validation.isValid || isDownloading || isDownloadingFull}
-            className={`px-4 py-2 text-xs font-semibold rounded flex items-center space-x-1.5 shadow-minimal transition-all cursor-pointer ${
-              isDownloading
-                ? 'bg-coral/80 text-white cursor-wait'
-                : validation.isValid && !isDownloadingFull
-                ? 'bg-coral text-white hover:bg-coral-hover active:scale-[0.98]'
-                : 'bg-stone text-olive cursor-not-allowed'
-            }`}
-          >
-            {isDownloading ? (
-              <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                <span>Clipping Video...</span>
-              </>
-            ) : (
-              <>
-                <Download className="w-3.5 h-3.5" />
-                <span>Download Clip</span>
-              </>
-            )}
-          </button>
-
-          {/* 1-Click Full Video Download Button */}
-          {onDownloadFullVideo && (
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2">
             <button
-              onClick={onDownloadFullVideo}
-              disabled={isDownloading || isDownloadingFull}
-              className={`px-3.5 py-2 text-xs font-semibold rounded border flex items-center space-x-1.5 shadow-minimal transition-all cursor-pointer ${
-                isDownloadingFull
-                  ? 'bg-botanical/80 text-white border-botanical cursor-wait'
-                  : !isDownloading
-                  ? 'bg-surface hover:bg-botanical hover:text-white border-stone text-botanical active:scale-[0.98]'
-                  : 'bg-stone text-olive border-stone cursor-not-allowed'
+              onClick={() => {
+                if (isStartFocused) handleCommitStart();
+                if (isEndFocused) handleCommitEnd();
+                if (validation.isValid) {
+                  onAddClip(clipName);
+                }
+              }}
+              disabled={!validation.isValid}
+              className={`justify-center px-3 py-2.5 sm:py-2 text-xs font-semibold rounded flex items-center space-x-1.5 transition-colors ${
+                validation.isValid
+                  ? 'bg-botanical text-white hover:bg-botanical-light'
+                  : 'bg-stone text-olive cursor-not-allowed'
               }`}
-              title="Download the complete source video without trimming"
+              title="Save range to Multi-Clip shelf"
             >
-              {isDownloadingFull ? (
+              <Plus className="w-3.5 h-3.5 text-lime" />
+              <span>Save Clip</span>
+            </button>
+
+            {/* 1-Click Direct Clip Download Button */}
+            <button
+              onClick={() => {
+                if (isStartFocused) handleCommitStart();
+                if (isEndFocused) handleCommitEnd();
+                if (validation.isValid) {
+                  onQuickExport();
+                }
+              }}
+              disabled={!validation.isValid || isDownloading || isDownloadingFull}
+              className={`justify-center px-4 py-2.5 sm:py-2 text-xs font-semibold rounded flex items-center space-x-1.5 shadow-minimal transition-all cursor-pointer ${
+                isDownloading
+                  ? 'bg-coral/80 text-white cursor-wait'
+                  : validation.isValid && !isDownloadingFull
+                  ? 'bg-coral text-white hover:bg-coral-hover active:scale-[0.98]'
+                  : 'bg-stone text-olive cursor-not-allowed'
+              }`}
+            >
+              {isDownloading ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Downloading Full...</span>
+                  <span>Clipping...</span>
                 </>
               ) : (
                 <>
-                  <Download className="w-3.5 h-3.5 text-coral" />
-                  <span>Full Video</span>
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download Clip</span>
                 </>
               )}
             </button>
-          )}
 
-          {/* More options button */}
-          {onOpenOptions && (
-            <button
-              onClick={onOpenOptions}
-              className="p-2 bg-surface hover:bg-stone/30 border border-stone rounded text-olive hover:text-botanical transition-colors"
-              title="More export options (full video quality, record in browser, link file)"
-            >
-              <MoreVertical className="w-3.5 h-3.5" />
-            </button>
-          )}
+            {/* 1-Click Full Video Download Button */}
+            {onDownloadFullVideo && (
+              <button
+                onClick={onDownloadFullVideo}
+                disabled={isDownloading || isDownloadingFull}
+                className={`justify-center px-3.5 py-2.5 sm:py-2 text-xs font-semibold rounded border flex items-center space-x-1.5 shadow-minimal transition-all cursor-pointer ${
+                  onOpenOptions ? 'col-span-1' : 'col-span-2 sm:col-span-1'
+                } ${
+                  isDownloadingFull
+                    ? 'bg-botanical/80 text-white border-botanical cursor-wait'
+                    : !isDownloading
+                    ? 'bg-surface hover:bg-botanical hover:text-white border-stone text-botanical active:scale-[0.98]'
+                    : 'bg-stone text-olive border-stone cursor-not-allowed'
+                }`}
+                title="Download the complete source video without trimming"
+              >
+                {isDownloadingFull ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>Downloading...</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="w-3.5 h-3.5 text-coral" />
+                    <span>Full Video</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            {/* More options button */}
+            {onOpenOptions && (
+              <button
+                onClick={onOpenOptions}
+                className="justify-center p-2.5 sm:p-2 bg-surface hover:bg-stone/30 border border-stone rounded text-olive hover:text-botanical transition-colors flex items-center gap-1.5"
+                title="More export options (full video quality, record in browser, link file)"
+              >
+                <MoreVertical className="w-3.5 h-3.5" />
+                <span className="sm:hidden text-xs font-medium text-botanical">Options</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>

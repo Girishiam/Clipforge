@@ -281,7 +281,7 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-botanical/60 backdrop-blur-sm animate-fade-in">
-      <div className="bg-[#FAF8F2] border border-stone rounded-xl shadow-2xl w-full max-w-lg flex flex-col overflow-hidden">
+      <div className="bg-[#FAF8F2] border border-stone rounded-xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden">
         
         {/* Header */}
         <div className="p-4 sm:p-5 border-b border-stone/60 flex items-center justify-between bg-white">

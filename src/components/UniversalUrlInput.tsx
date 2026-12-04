@@ -285,7 +285,7 @@ export const UniversalUrlInput: React.FC<UniversalUrlInputProps> = ({
               }
             }}
             placeholder="Paste any YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, or Twitch link..."
-            className="w-full pl-10 pr-28 sm:pr-32 py-3 bg-ivory border border-stone rounded-md text-xs sm:text-sm font-mono text-botanical placeholder:text-olive focus:bg-white focus:border-coral focus:outline-none transition-colors"
+            className="w-full pl-10 pr-24 sm:pr-32 py-3 bg-ivory border border-stone rounded-md text-base sm:text-sm font-mono text-botanical placeholder:text-olive placeholder:text-xs sm:placeholder:text-sm focus:bg-white focus:border-coral focus:outline-none transition-colors"
           />
 
           <div className="absolute inset-y-0 right-1.5 flex items-center gap-1">

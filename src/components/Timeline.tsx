@@ -85,6 +85,7 @@ export const Timeline: React.FC<TimelineProps> = ({
 
     const handleGlobalTouchMove = (e: TouchEvent) => {
       if (e.touches && e.touches[0]) {
+        e.preventDefault();
         handleMove(e.touches[0].clientX);
       }
     };
@@ -186,10 +187,10 @@ export const Timeline: React.FC<TimelineProps> = ({
         <div
           onMouseDown={(e) => handleMouseDown('start', e)}
           onTouchStart={(e) => handleTouchStart('start', e)}
-          className="absolute top-0 bottom-0 w-6 -ml-3 cursor-ew-resize z-20 flex flex-col justify-center items-center group"
+          className="absolute top-0 bottom-0 w-10 -ml-5 sm:w-6 sm:-ml-3 cursor-ew-resize z-20 flex flex-col justify-center items-center group touch-none"
           style={{ left: `${startPct}%` }}
         >
-          <div className="w-1.5 sm:w-2 h-full bg-coral rounded-xs shadow-minimal" />
+          <div className="w-2 sm:w-2 h-full bg-coral rounded-xs shadow-minimal" />
           <div className="hidden sm:block absolute top-0 -mt-1 px-1 py-0.5 bg-coral text-white font-mono text-[9px] rounded-xs opacity-0 group-hover:opacity-100 transition-opacity">
             IN
           </div>
@@ -199,10 +200,10 @@ export const Timeline: React.FC<TimelineProps> = ({
         <div
           onMouseDown={(e) => handleMouseDown('end', e)}
           onTouchStart={(e) => handleTouchStart('end', e)}
-          className="absolute top-0 bottom-0 w-6 -ml-3 cursor-ew-resize z-20 flex flex-col justify-center items-center group"
+          className="absolute top-0 bottom-0 w-10 -ml-5 sm:w-6 sm:-ml-3 cursor-ew-resize z-20 flex flex-col justify-center items-center group touch-none"
           style={{ left: `${endPct}%` }}
         >
-          <div className="w-1.5 sm:w-2 h-full bg-coral rounded-xs shadow-minimal" />
+          <div className="w-2 sm:w-2 h-full bg-coral rounded-xs shadow-minimal" />
           <div className="hidden sm:block absolute top-0 -mt-1 px-1 py-0.5 bg-coral text-white font-mono text-[9px] rounded-xs opacity-0 group-hover:opacity-100 transition-opacity">
             OUT
           </div>
@@ -212,11 +213,11 @@ export const Timeline: React.FC<TimelineProps> = ({
         <div
           onMouseDown={(e) => handleMouseDown('playhead', e)}
           onTouchStart={(e) => handleTouchStart('playhead', e)}
-          className="absolute top-0 bottom-0 w-6 -ml-3 cursor-col-resize z-30 flex flex-col items-center group"
+          className="absolute top-0 bottom-0 w-10 -ml-5 sm:w-6 sm:-ml-3 cursor-col-resize z-30 flex flex-col items-center group touch-none"
           style={{ left: `${playheadPct}%` }}
         >
           <div className="w-0.5 h-full bg-botanical" />
-          <div className="w-2.5 h-2.5 bg-coral border border-white rotate-45 -mt-1 shadow-minimal" />
+          <div className="w-3 h-3 sm:w-2.5 sm:h-2.5 bg-coral border border-white rotate-45 -mt-1 shadow-minimal" />
         </div>
 
         {/* Hover Timestamp Line */}
@@ -233,16 +234,28 @@ export const Timeline: React.FC<TimelineProps> = ({
       </div>
 
       {/* Ruler Scale Labels */}
-      <div className="relative h-4 mt-1">
-        {ticks.map((tick, i) => (
-          <div
-            key={i}
-            className="absolute top-0 -translate-x-1/2 font-mono text-[9px] sm:text-[10px] text-olive"
-            style={{ left: `${tick.pct}%` }}
-          >
-            {formatTimestamp(tick.time, false)}
-          </div>
-        ))}
+      <div className="relative h-4 mt-1.5 overflow-hidden">
+        {ticks.map((tick, i) => {
+          const isFirst = i === 0;
+          const isLast = i === ticks.length - 1;
+          const hideOnMobile = !isFirst && !isLast && i % 2 !== 0;
+          const alignClass = isFirst
+            ? 'translate-x-0'
+            : isLast
+            ? '-translate-x-full'
+            : '-translate-x-1/2';
+          return (
+            <div
+              key={i}
+              className={`absolute top-0 ${alignClass} font-mono text-[10px] text-olive whitespace-nowrap ${
+                hideOnMobile ? 'hidden sm:block' : ''
+              }`}
+              style={{ left: `${tick.pct}%` }}
+            >
+              {formatTimestamp(tick.time, false)}
+            </div>
+          );
+        })}
       </div>
     </div>
   );

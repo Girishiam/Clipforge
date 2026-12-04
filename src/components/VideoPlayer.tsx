@@ -41,6 +41,7 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const ytPlayerRef = useRef<any>(null);
   const ytIntervalRef = useRef<any>(null);
   const isYouTube = source.platform === 'youtube' && !!source.videoId;
+  const isVerticalEmbed = source.platform === 'tiktok' || source.platform === 'instagram';
 
   // Initialize YouTube Player if source is YouTube
   useEffect(() => {
@@ -274,15 +275,25 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
   return (
     <div className="bg-surface-card border border-stone rounded-md overflow-hidden flex flex-col shadow-minimal">
       {/* Video Screen Container */}
-      <div className="relative bg-black w-full aspect-video flex items-center justify-center overflow-hidden">
+      <div
+        className={`relative bg-black w-full flex items-center justify-center overflow-hidden ${
+          isVerticalEmbed ? 'py-2 sm:py-3' : 'aspect-video'
+        }`}
+      >
         {isYouTube ? (
           /* Official Interactive YouTube Player */
           <div className="w-full h-full relative">
             <div id="yt-player-target" className="w-full h-full" />
           </div>
         ) : source.isEmbedOnly ? (
-          /* Generic Platform Embed (TikTok / IG / FB) */
-          <div className="w-full h-full relative flex items-center justify-center">
+          /* Generic Platform Embed (TikTok / IG / FB / Vimeo / etc.) */
+          <div
+            className={`relative flex items-center justify-center ${
+              isVerticalEmbed
+                ? 'w-full max-w-[340px] sm:max-w-[380px] aspect-[9/16] max-h-[70vh]'
+                : 'w-full h-full'
+            }`}
+          >
             {source.embedUrl ? (
               <iframe
                 src={source.embedUrl}

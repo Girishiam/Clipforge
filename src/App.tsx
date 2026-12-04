@@ -678,23 +678,23 @@ export const App: React.FC = () => {
         {activeSource && !isChangingVideo && (
           <section className="space-y-4 sm:space-y-6">
             {/* Source Information & Quick Switcher Bar */}
-            <div className="bg-surface-card border border-stone rounded-lg px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-minimal">
-              <div className="flex items-center space-x-3 min-w-0">
+            <div className="bg-surface-card border border-stone rounded-lg px-3 sm:px-4 py-3 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-minimal">
+              <div className="flex items-center space-x-2.5 min-w-0">
                 <span className="px-2 py-0.5 rounded font-mono text-[10px] uppercase font-bold tracking-wider bg-coral text-white shrink-0">
                   {activeSource.platform}
                 </span>
-                <span className="font-semibold text-xs sm:text-sm text-botanical truncate max-w-md" title={activeSource.title}>
+                <span className="font-semibold text-xs sm:text-sm text-botanical truncate" title={activeSource.title}>
                   {activeSource.title}
                 </span>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+              <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto sm:justify-end">
                 {/* Quality Selector for Direct Downloads */}
                 {activeSource.platform !== 'local' && (
                   <select
                     value={downloadQuality}
                     onChange={(e) => setDownloadQuality(e.target.value as '4k' | '1080p' | '720p')}
-                    className="px-2 py-1 text-xs font-mono bg-ivory border border-stone rounded text-botanical cursor-pointer outline-none focus:border-coral"
+                    className="px-2 py-1.5 sm:py-1 text-xs font-mono bg-ivory border border-stone rounded text-botanical cursor-pointer outline-none focus:border-coral"
                     title="Select download resolution quality"
                   >
                     <option value="4k">Best / 4K</option>
@@ -707,7 +707,7 @@ export const App: React.FC = () => {
                 <button
                   onClick={() => handleDownloadFullVideo()}
                   disabled={isDownloadingFullVideo || isDownloadingDirectClip}
-                  className={`px-3 py-1 text-xs font-semibold rounded shadow-minimal flex items-center space-x-1.5 transition-colors ${
+                  className={`flex-1 sm:flex-none justify-center px-3 py-1.5 sm:py-1 text-xs font-semibold rounded shadow-minimal flex items-center space-x-1.5 transition-colors ${
                     isDownloadingFullVideo
                       ? 'bg-botanical/80 text-white cursor-wait'
                       : isDownloadingDirectClip
@@ -724,7 +724,7 @@ export const App: React.FC = () => {
                   ) : (
                     <>
                       <Download className="w-3 h-3 text-lime" />
-                      <span>Download Full Video</span>
+                      <span>Full Video</span>
                     </>
                   )}
                 </button>
@@ -732,18 +732,18 @@ export const App: React.FC = () => {
                 {activeSource.isEmbedOnly && (
                   <button
                     onClick={() => setIsShareableModalOpen(true)}
-                    className="px-2.5 py-1 text-xs font-mono font-medium text-olive hover:text-coral border border-stone rounded bg-surface hover:bg-white transition-colors"
+                    className="px-2.5 py-1.5 sm:py-1 text-xs font-mono font-medium text-olive hover:text-coral border border-stone rounded bg-surface hover:bg-white transition-colors"
                     title="More export options & fallbacks"
                   >
-                    Export Options
+                    Options
                   </button>
                 )}
                 <button
                   onClick={() => setIsChangingVideo(true)}
-                  className="px-3 py-1 bg-surface hover:bg-white border border-stone text-botanical text-xs font-semibold rounded shadow-minimal flex items-center space-x-1.5 transition-colors"
+                  className="px-3 py-1.5 sm:py-1 bg-surface hover:bg-white border border-stone text-botanical text-xs font-semibold rounded shadow-minimal flex items-center space-x-1.5 transition-colors"
                 >
                   <RefreshCw className="w-3 h-3 text-coral" />
-                  <span>Change Video</span>
+                  <span>Change</span>
                 </button>
               </div>
             </div>

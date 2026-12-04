@@ -23,7 +23,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-botanical/60 backdrop-blur-none">
-      <div className="bg-surface-card border border-stone rounded-md shadow-hover w-full max-w-md overflow-hidden">
+      <div className="bg-surface-card border border-stone rounded-md shadow-hover w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden">
         <div className="p-4 border-b border-stone flex items-center justify-between bg-white">
           <div className="flex items-center space-x-2">
             <Keyboard className="w-4 h-4 text-coral" />
@@ -39,7 +39,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({ isOpen, onClose 
           </button>
         </div>
 
-        <div className="p-5 space-y-2.5 font-mono text-xs">
+        <div className="p-5 space-y-2.5 font-mono text-xs overflow-y-auto">
           {shortcuts.map((item, i) => (
             <div key={i} className="flex items-center justify-between py-1 border-b border-stone/50">
               <span className="font-sans text-olive">{item.desc}</span>
