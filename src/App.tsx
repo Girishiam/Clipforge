@@ -43,7 +43,9 @@ import {
   Zap,
   Lock,
   ChevronDown,
-  Layers
+  Layers,
+  Download,
+  Loader2
 } from 'lucide-react';
 
 const DEFAULT_PRESET: ExportPreset = {
@@ -88,6 +90,8 @@ export const App: React.FC = () => {
   const [isShortcutsOpen, setIsShortcutsOpen] = useState(false);
   const [isShareableModalOpen, setIsShareableModalOpen] = useState(false);
   const [isDownloadingDirectClip, setIsDownloadingDirectClip] = useState(false);
+  const [isDownloadingFullVideo, setIsDownloadingFullVideo] = useState(false);
+  const [downloadQuality, setDownloadQuality] = useState<'4k' | '1080p' | '720p'>('4k');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -100,6 +104,7 @@ export const App: React.FC = () => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const clipsShelfRef = useRef<HTMLDivElement>(null);
   const activeAbortControllerRef = useRef<AbortController | null>(null);
+  const activeSourceIdRef = useRef<string | null>(null);
 
   // Load existing project or set initial
   useEffect(() => {
@@ -139,21 +144,38 @@ export const App: React.FC = () => {
   };
 
   // Add Source handler (triggered instantly when URL pasted or file dropped)
-  const handleSourceLoaded = (newSource: ClipSource) => {
-    if (activeSource?.objectUrl && activeSource.objectUrl !== newSource.objectUrl) {
-      try { URL.revokeObjectURL(activeSource.objectUrl); } catch {}
+  const handleSourceLoaded = (newSource: ClipSource, isMetadataUpdate = false) => {
+    if (isMetadataUpdate && activeSourceIdRef.current !== newSource.id) {
+      return;
     }
-    setActiveSource(newSource);
+
+    const isMetadataRefresh = isMetadataUpdate || activeSourceIdRef.current === newSource.id;
+    activeSourceIdRef.current = newSource.id;
+
+    setActiveSource((prev) => {
+      if (!isMetadataRefresh && prev?.objectUrl && prev.objectUrl !== newSource.objectUrl) {
+        try { URL.revokeObjectURL(prev.objectUrl); } catch {}
+      }
+      return newSource;
+    });
     setDuration(newSource.duration);
-    setStartTime(0);
-    setEndTime(Math.min(newSource.duration, 10));
-    setCurrentTime(0);
+
+    if (isMetadataRefresh) {
+      // Preserve user's timeframe selections while clamping endTime if exact duration is shorter
+      setEndTime((prevEnd) => Math.min(prevEnd, newSource.duration));
+    } else {
+      setStartTime(0);
+      setEndTime(Math.min(newSource.duration, 10));
+      setCurrentTime(0);
+    }
     setIsChangingVideo(false);
 
-    // Add to project sources if not present
+    // Add to or update project sources
     setCurrentProject((prev) => {
       const exists = prev.sources.some((s) => s.id === newSource.id);
-      const updatedSources = exists ? prev.sources : [...prev.sources, newSource];
+      const updatedSources = exists
+        ? prev.sources.map((s) => (s.id === newSource.id ? newSource : s))
+        : [...prev.sources, newSource];
       return {
         ...prev,
         updatedAt: Date.now(),
@@ -245,7 +267,7 @@ export const App: React.FC = () => {
             start: cStart,
             end: cEnd,
             title: cName,
-            quality: currentPreset.resolution === '4k' ? '4k' : 'best',
+            quality: downloadQuality,
           }),
         });
 
@@ -296,6 +318,92 @@ export const App: React.FC = () => {
     setShowQueueSection(true);
   };
 
+  // Full Video Download (Works for ALL platforms: YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, Twitch, Direct MP4, Local)
+  const handleDownloadFullVideo = async (qualityOverride?: '4k' | '1080p' | '720p') => {
+    if (!activeSource) return;
+
+    const quality = qualityOverride || downloadQuality;
+    const cleanTitle = (activeSource.title || 'Video')
+      .replace(/[^a-zA-Z0-9_-]/g, '_')
+      .slice(0, 48);
+
+    // 1. Local file source — direct download
+    if (activeSource.platform === 'local' && activeSource.objectUrl) {
+      const a = document.createElement('a');
+      a.href = activeSource.objectUrl;
+      a.download = activeSource.file?.name || `${cleanTitle}.${activeSource.format || 'mp4'}`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast(`✓ Downloaded ${a.download}!`);
+      return;
+    }
+
+    setIsDownloadingFullVideo(true);
+    showToast(`Downloading full video (${quality === '4k' ? 'Best/4K' : quality})... ⚡`);
+
+    try {
+      // 2. Direct MP4/WebM stream — try browser fetch first, fallback to /api/clip if CORS blocked
+      if (activeSource.platform === 'direct_url') {
+        try {
+          const directRes = await fetch(activeSource.url);
+          if (directRes.ok) {
+            const blob = await directRes.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = `${cleanTitle}.mp4`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 10000);
+            showToast(`✓ Downloaded full video (${cleanTitle}.mp4)!`);
+            return;
+          }
+        } catch {
+          // Fall through to backend downloader (handles CORS-protected direct streams)
+        }
+      }
+
+      // 3. All online platforms (YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, Twitch, Dailymotion)
+      const response = await fetch('/api/clip', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          url: activeSource.originalUrl || activeSource.url,
+          full: true,
+          title: `${cleanTitle}_full`,
+          quality,
+        }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => ({}));
+        throw new Error(errData.error || 'Full video download failed');
+      }
+
+      const blob = await response.blob();
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = downloadUrl;
+      a.download = `${cleanTitle}.mp4`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => window.URL.revokeObjectURL(downloadUrl), 10000);
+
+      showToast(`✓ Downloaded full video (${cleanTitle}.mp4)!`);
+    } catch (err: any) {
+      console.warn('Full video download failed:', err);
+      showToast(err?.message || 'Full video download failed.');
+      if (activeSource.isEmbedOnly) {
+        setIsShareableModalOpen(true);
+      }
+    } finally {
+      setIsDownloadingFullVideo(false);
+    }
+  };
+
   // Bulk Export Dispatcher
   const handleBulkExport = async (clipsToExport: ClipRange[]) => {
     if (!activeSource) return;
@@ -316,7 +424,7 @@ export const App: React.FC = () => {
               start: c.start,
               end: c.end,
               title: c.name,
-              quality: currentPreset.resolution === '4k' ? '4k' : 'best',
+              quality: downloadQuality,
             }),
           });
           if (response.ok) {
@@ -539,7 +647,7 @@ export const App: React.FC = () => {
                 Clip any video in seconds.
               </h1>
               <p className="text-sm sm:text-base text-olive max-w-lg mx-auto">
-                Paste a YouTube, Instagram, or Facebook link, or drop a video file. Your preview opens automatically with frame-accurate start and end points.
+                Paste a YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, or Twitch link—or drop a video file. Clip exact timeframes or download the full video in 1 click.
               </p>
             </div>
 
@@ -580,7 +688,47 @@ export const App: React.FC = () => {
                 </span>
               </div>
 
-              <div className="flex items-center space-x-2 shrink-0 w-full sm:w-auto justify-end">
+              <div className="flex flex-wrap items-center gap-2 shrink-0 w-full sm:w-auto justify-end">
+                {/* Quality Selector for Direct Downloads */}
+                {activeSource.platform !== 'local' && (
+                  <select
+                    value={downloadQuality}
+                    onChange={(e) => setDownloadQuality(e.target.value as '4k' | '1080p' | '720p')}
+                    className="px-2 py-1 text-xs font-mono bg-ivory border border-stone rounded text-botanical cursor-pointer outline-none focus:border-coral"
+                    title="Select download resolution quality"
+                  >
+                    <option value="4k">Best / 4K</option>
+                    <option value="1080p">1080p</option>
+                    <option value="720p">720p</option>
+                  </select>
+                )}
+
+                {/* 1-Click Full Video Download (All Platforms) */}
+                <button
+                  onClick={() => handleDownloadFullVideo()}
+                  disabled={isDownloadingFullVideo || isDownloadingDirectClip}
+                  className={`px-3 py-1 text-xs font-semibold rounded shadow-minimal flex items-center space-x-1.5 transition-colors ${
+                    isDownloadingFullVideo
+                      ? 'bg-botanical/80 text-white cursor-wait'
+                      : isDownloadingDirectClip
+                      ? 'bg-stone text-olive cursor-not-allowed'
+                      : 'bg-botanical hover:bg-botanical-light text-white cursor-pointer'
+                  }`}
+                  title="Download the complete source video from this platform"
+                >
+                  {isDownloadingFullVideo ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      <span>Downloading...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Download className="w-3 h-3 text-lime" />
+                      <span>Download Full Video</span>
+                    </>
+                  )}
+                </button>
+
                 {activeSource.isEmbedOnly && (
                   <button
                     onClick={() => setIsShareableModalOpen(true)}
@@ -633,6 +781,7 @@ export const App: React.FC = () => {
               isLooping={isLooping}
               isEmbed={!!activeSource?.isEmbedOnly}
               isDownloading={isDownloadingDirectClip}
+              isDownloadingFull={isDownloadingFullVideo}
               onRangeChange={handleRangeChange}
               onSeek={handleSeek}
               onPreviewSelection={handlePreviewSelection}
@@ -642,6 +791,7 @@ export const App: React.FC = () => {
                 scrollToClips();
               }}
               onQuickExport={() => handleQueueSingleClip()}
+              onDownloadFullVideo={() => handleDownloadFullVideo()}
               onOpenOptions={() => setIsShareableModalOpen(true)}
             />
           </section>
@@ -751,7 +901,7 @@ export const App: React.FC = () => {
                   <h4 className="font-heading font-bold text-sm text-botanical">Instant Auto-Preview</h4>
                 </div>
                 <p className="text-xs text-olive leading-relaxed">
-                  Paste any YouTube, Instagram, or Facebook link. ClipForge immediately parses the media and initializes playback with zero required setup.
+                  Paste any YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, or Twitch link. ClipForge parses the media for instant preview, clipping, and full video downloads.
                 </p>
               </div>
             </div>

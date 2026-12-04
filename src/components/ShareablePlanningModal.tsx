@@ -16,7 +16,6 @@ import {
 } from 'lucide-react';
 import { ClipSource, ClipRange } from '../types';
 import { formatTimestamp } from '../utils/timecode';
-import { parseVideoUrl } from '../utils/urlParser';
 
 interface ShareablePlanningModalProps {
   isOpen: boolean;
@@ -35,6 +34,8 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
 }) => {
   const [copiedLink, setCopiedLink] = useState(false);
   const [isClippingUrl, setIsClippingUrl] = useState(false);
+  const [downloadMode, setDownloadMode] = useState<'clip' | 'full'>('clip');
+  const [selectedQuality, setSelectedQuality] = useState<'4k' | '1080p' | '720p'>('4k');
   const [clippingSuccess, setClippingSuccess] = useState(false);
   const [clippingError, setClippingError] = useState<string | null>(null);
 
@@ -67,16 +68,9 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
   const clipDuration = Math.max(0.1, Math.round((firstClip.end - firstClip.start) * 100) / 100);
   const cleanStartSec = Math.floor(firstClip.start);
 
-  const parsedUrl = parseVideoUrl(source.originalUrl || source.url);
-  const videoId = parsedUrl.videoId;
-
   const shareTimestampLink = source.originalUrl
     ? `${source.originalUrl.split('&t=')[0].split('?t=')[0]}${source.originalUrl.includes('?') ? '&' : '?'}t=${cleanStartSec}s`
     : `${source.url}?t=${cleanStartSec}s`;
-
-  const fastDownloadUrl = videoId
-    ? `https://www.ssyoutube.com/watch?v=${videoId}`
-    : (source.originalUrl || source.url);
 
   const handleCopyLink = () => {
     navigator.clipboard.writeText(shareTimestampLink);
@@ -92,28 +86,40 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
     }
   };
 
-  // 1-Click Direct URL Clipper (High-speed server engine)
-  const handleDownloadClippedVideo = async () => {
+  // 1-Click Direct URL Clipper / Full Video Downloader (High-speed server engine)
+  const handleDownloadFromUrl = async (fullVideo: boolean) => {
+    setDownloadMode(fullVideo ? 'full' : 'clip');
     setIsClippingUrl(true);
     setClippingError(null);
     setClippingSuccess(false);
 
     const originalUrl = source.originalUrl || source.url;
-    const cleanTitle = (firstClip.name && firstClip.name !== 'Active Clip')
-      ? firstClip.name
-      : `${source.title || 'Clip'}_${formatTimestamp(firstClip.start, false).replace(/:/g, '-')}`;
+    const cleanTitle = fullVideo
+      ? `${source.title || 'Video'}_full`
+      : (firstClip.name && firstClip.name !== 'Active Clip')
+        ? firstClip.name
+        : `${source.title || 'Clip'}_${formatTimestamp(firstClip.start, false).replace(/:/g, '-')}`;
 
     try {
       const response = await fetch('/api/clip', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          url: originalUrl,
-          start: firstClip.start,
-          end: firstClip.end,
-          title: cleanTitle,
-          quality: '4k',
-        }),
+        body: JSON.stringify(
+          fullVideo
+            ? {
+                url: originalUrl,
+                full: true,
+                title: cleanTitle,
+                quality: selectedQuality,
+              }
+            : {
+                url: originalUrl,
+                start: firstClip.start,
+                end: firstClip.end,
+                title: cleanTitle,
+                quality: selectedQuality,
+              }
+        ),
       });
 
       if (!response.ok) {
@@ -125,7 +131,7 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
       const downloadUrl = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = downloadUrl;
-      const safeFilename = cleanTitle.replace(/[^a-zA-Z0-9_-]/g, '_') + '.mp4';
+      const safeFilename = cleanTitle.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 48) + '.mp4';
       a.download = safeFilename;
       document.body.appendChild(a);
       a.click();
@@ -137,8 +143,13 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
         onClose();
       }, 2000);
     } catch (err: any) {
-      console.warn('Direct URL clipping error:', err);
-      setClippingError(err.message || 'Direct URL cut failed. You can use the fallback browser capture below.');
+      console.warn('Direct URL download error:', err);
+      setClippingError(
+        err.message ||
+          (fullVideo
+            ? 'Direct full video download failed.'
+            : 'Direct URL cut failed. You can use the fallback browser capture below.')
+      );
     } finally {
       setIsClippingUrl(false);
     }
@@ -304,7 +315,9 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
             <div className="p-4 bg-forest/10 border border-forest/30 rounded-xl flex items-center space-x-3 text-forest animate-fade-in">
               <CheckCircle2 className="w-5 h-5 shrink-0" />
               <div className="text-xs">
-                <span className="font-bold">Clip downloaded successfully!</span>
+                <span className="font-bold">
+                  {downloadMode === 'full' ? 'Full video downloaded successfully!' : 'Clip downloaded successfully!'}
+                </span>
                 <p className="text-olive text-[11px] mt-0.5">Check your browser Downloads folder.</p>
               </div>
             </div>
@@ -324,10 +337,12 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
               <Loader2 className="w-8 h-8 text-coral animate-spin mx-auto" />
               <div>
                 <h4 className="font-heading font-bold text-sm text-botanical">
-                  Cutting Video Clip from URL...
+                  {downloadMode === 'full' ? 'Downloading Full Video from URL...' : 'Cutting Video Clip from URL...'}
                 </h4>
                 <p className="text-xs text-olive mt-1">
-                  Trimming {formatTimestamp(firstClip.start, false)} to {formatTimestamp(firstClip.end, false)} into MP4.
+                  {downloadMode === 'full'
+                    ? `Fetching complete ${selectedQuality.toUpperCase()} MP4 from ${source.platform}.`
+                    : `Trimming ${formatTimestamp(firstClip.start, false)} to ${formatTimestamp(firstClip.end, false)} into MP4.`}
                 </p>
                 <p className="text-[11px] text-coral font-medium mt-1">
                   Your download will start automatically once ready!
@@ -358,30 +373,62 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
             </div>
           ) : (
             <>
-              {/* PRIMARY ACTION: Direct 1-Click URL Clip Download */}
+              {/* Quality Selector */}
+              <div className="flex items-center justify-between px-3.5 py-2.5 bg-white border border-stone/80 rounded-xl">
+                <span className="text-xs font-mono font-semibold text-botanical">Output Quality</span>
+                <div className="flex items-center gap-1 font-mono text-[11px]">
+                  {(['4k', '1080p', '720p'] as const).map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => setSelectedQuality(q)}
+                      className={`px-2.5 py-1 rounded border transition-colors ${
+                        selectedQuality === q
+                          ? 'bg-botanical text-white border-botanical font-bold'
+                          : 'bg-surface text-botanical border-stone hover:bg-stone/30'
+                      }`}
+                    >
+                      {q === '4k' ? 'Best / 4K' : q}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* PRIMARY ACTION: Direct 1-Click URL Clip or Full Video Download */}
               <div className="p-5 bg-white border-2 border-coral/80 rounded-xl space-y-3 shadow-minimal hover:border-coral transition-colors">
                 <div className="flex items-start justify-between">
                   <div>
                     <span className="inline-flex items-center gap-1 text-[11px] font-bold text-coral uppercase tracking-wide">
-                      <Sparkles className="w-3.5 h-3.5" /> Direct URL Clipper
+                      <Sparkles className="w-3.5 h-3.5" /> Direct URL Downloader
                     </span>
                     <h4 className="font-heading font-bold text-base text-botanical mt-0.5">
-                      Cut & Download Clip ({clipDuration}s MP4)
+                      Download Clip ({clipDuration}s) or Full Video
                     </h4>
                     <p className="text-xs text-olive mt-1 leading-relaxed">
-                      Automatically downloads and cuts the exact timeframe directly from the URL. No manual trimming required.
+                      Download just your selected timeframe or grab the complete MP4 directly from {source.platform}.
                     </p>
                   </div>
                 </div>
 
-                <button
-                  onClick={handleDownloadClippedVideo}
-                  disabled={isClippingUrl}
-                  className="w-full py-3 px-4 bg-coral hover:bg-coral-hover active:scale-[0.99] text-white rounded-lg text-sm font-semibold shadow-minimal flex items-center justify-center space-x-2 transition-all cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download MP4 Clip Now</span>
-                </button>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <button
+                    onClick={() => handleDownloadFromUrl(false)}
+                    disabled={isClippingUrl}
+                    className="w-full py-2.5 px-3 bg-coral hover:bg-coral-hover active:scale-[0.99] text-white rounded-lg text-xs font-semibold shadow-minimal flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
+                  >
+                    <Scissors className="w-3.5 h-3.5" />
+                    <span>Download Clip ({clipDuration}s)</span>
+                  </button>
+
+                  <button
+                    onClick={() => handleDownloadFromUrl(true)}
+                    disabled={isClippingUrl}
+                    className="w-full py-2.5 px-3 bg-botanical hover:bg-botanical-light active:scale-[0.99] text-white rounded-lg text-xs font-semibold shadow-minimal flex items-center justify-center space-x-1.5 transition-all cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5 text-lime" />
+                    <span>Download Full Video</span>
+                  </button>
+                </div>
               </div>
 
               {/* SECONDARY ACTION: In-Browser Capture (Fallback) */}
@@ -420,14 +467,13 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
 
                 <div className="flex flex-col sm:flex-row gap-2">
                   <a
-                    href={fastDownloadUrl}
+                    href={source.originalUrl || source.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex-1 py-2 px-3 bg-surface hover:bg-stone/20 border border-stone text-botanical rounded-md text-xs font-medium flex items-center justify-center space-x-1.5 transition-colors"
                   >
-                    <Download className="w-3.5 h-3.5 text-coral" />
-                    <span>Full Source Video</span>
-                    <ExternalLink className="w-3 h-3 text-olive" />
+                    <ExternalLink className="w-3.5 h-3.5 text-coral" />
+                    <span>Open Original URL</span>
                   </a>
 
                   <input

@@ -99,10 +99,46 @@ export function parseVideoUrl(input: string): ParsedUrlInfo {
       }
     }
 
-    // 2. Instagram
+    // 2. TikTok
+    if (hostname.includes('tiktok.com')) {
+      let videoId = '';
+
+      // Match /@user/video/1234567890, /@user/photo/1234567890, /video/1234567890, /v/1234567890.html, /embed/v2/1234567890, /player/v1/1234567890
+      const idMatch =
+        pathname.match(/\/(?:video|photo)\/(\d+)/) ||
+        pathname.match(/\/v\/(\d+)/) ||
+        pathname.match(/\/(?:embed\/v2|player\/v1)\/(\d+)/);
+
+      if (idMatch) {
+        videoId = idMatch[1];
+      }
+
+      const isShortLink =
+        hostname.startsWith('vm.') ||
+        hostname.startsWith('vt.') ||
+        pathname.startsWith('/t/');
+
+      if (videoId || isShortLink) {
+        const embedUrl = videoId
+          ? `https://www.tiktok.com/player/v1/${videoId}`
+          : undefined;
+        return {
+          platform: 'tiktok',
+          isValid: true,
+          videoId: videoId || undefined,
+          embedUrl,
+          title: videoId ? `TikTok: ${videoId}` : 'TikTok Video',
+          isEmbedOnly: true,
+          statusNote: 'TikTok video identified. Embedded preview and direct timeframe clipping active.',
+          badgeLabel: 'TikTok',
+        };
+      }
+    }
+
+    // 3. Instagram
     if (hostname.includes('instagram.com')) {
-      // /reel/CODE/ or /p/CODE/
-      const match = pathname.match(/\/(reel|p)\/([a-zA-Z0-9_-]+)/);
+      // /reel/CODE/, /reels/CODE/, /p/CODE/, /tv/CODE/
+      const match = pathname.match(/\/(reel|reels|p|tv)\/([a-zA-Z0-9_-]+)/);
       if (match) {
         const code = match[2];
         const embedUrl = `https://www.instagram.com/reel/${code}/embed`;
@@ -111,15 +147,15 @@ export function parseVideoUrl(input: string): ParsedUrlInfo {
           isValid: true,
           videoId: code,
           embedUrl,
-          title: `Instagram Reel: ${code}`,
+          title: `Instagram: ${code}`,
           isEmbedOnly: true,
-          statusNote: 'Instagram Reel identified. Preview supported. Import the source video file to execute local clipping and export.',
+          statusNote: 'Instagram video identified. Preview, clipping, and full video download active.',
           badgeLabel: 'Instagram',
         };
       }
     }
 
-    // 3. Facebook
+    // 4. Facebook
     if (
       hostname.includes('facebook.com') ||
       hostname.includes('fb.watch')
@@ -130,12 +166,92 @@ export function parseVideoUrl(input: string): ParsedUrlInfo {
         embedUrl: `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(trimmed)}&show_text=0`,
         title: `Facebook Video`,
         isEmbedOnly: true,
-        statusNote: 'Facebook video recognized. Embedded preview active. Import original media for local clipping.',
+        statusNote: 'Facebook video recognized. Preview, clipping, and full video download active.',
         badgeLabel: 'Facebook',
       };
     }
 
-    // 4. Direct video media file
+    // 5. X / Twitter
+    if (
+      hostname === 'x.com' ||
+      hostname.endsWith('.x.com') ||
+      hostname === 'twitter.com' ||
+      hostname.endsWith('.twitter.com')
+    ) {
+      const match = pathname.match(/\/status\/(\d+)/);
+      if (match) {
+        const tweetId = match[1];
+        return {
+          platform: 'twitter',
+          isValid: true,
+          videoId: tweetId,
+          title: `X Video: ${tweetId}`,
+          isEmbedOnly: true,
+          statusNote: 'X/Twitter video identified. Direct clipping and full video download active.',
+          badgeLabel: 'X / Twitter',
+        };
+      }
+    }
+
+    // 6. Vimeo
+    if (hostname.includes('vimeo.com')) {
+      const match = pathname.match(/\/(\d+)/);
+      if (match) {
+        const videoId = match[1];
+        return {
+          platform: 'vimeo',
+          isValid: true,
+          videoId,
+          embedUrl: `https://player.vimeo.com/video/${videoId}`,
+          title: `Vimeo: ${videoId}`,
+          isEmbedOnly: true,
+          statusNote: 'Vimeo video identified. Preview, clipping, and full video download active.',
+          badgeLabel: 'Vimeo',
+        };
+      }
+    }
+
+    // 7. Reddit
+    if (hostname.includes('reddit.com') || hostname === 'v.redd.it' || hostname === 'redd.it') {
+      return {
+        platform: 'reddit',
+        isValid: true,
+        title: 'Reddit Video',
+        isEmbedOnly: true,
+        statusNote: 'Reddit video identified. Direct clipping and full video download active.',
+        badgeLabel: 'Reddit',
+      };
+    }
+
+    // 8. Twitch
+    if (hostname.includes('twitch.tv')) {
+      return {
+        platform: 'twitch',
+        isValid: true,
+        title: 'Twitch Video',
+        isEmbedOnly: true,
+        statusNote: 'Twitch video identified. Direct clipping and full video download active.',
+        badgeLabel: 'Twitch',
+      };
+    }
+
+    // 9. Dailymotion
+    if (hostname.includes('dailymotion.com') || hostname === 'dai.ly') {
+      const match = pathname.match(/\/video\/([a-zA-Z0-9]+)/) || (hostname === 'dai.ly' ? pathname.match(/\/([a-zA-Z0-9]+)/) : null);
+      const videoId = match ? match[1] : undefined;
+      return {
+        platform: 'dailymotion',
+        isValid: true,
+        videoId,
+        embedUrl: videoId ? `https://www.dailymotion.com/embed/video/${videoId}` : undefined,
+        title: videoId ? `Dailymotion: ${videoId}` : 'Dailymotion Video',
+        isEmbedOnly: true,
+        statusNote: 'Dailymotion video identified. Preview, clipping, and full video download active.',
+        badgeLabel: 'Dailymotion',
+      };
+    }
+
+    // 10. Direct video media file
     const isDirectMedia = /\.(mp4|webm|ogg|mov|m4v)(\?.*)?$/i.test(pathname) ||
                           /\.(mp4|webm|ogg|mov|m4v)/i.test(url.search);
     if (isDirectMedia) {
@@ -156,7 +272,7 @@ export function parseVideoUrl(input: string): ParsedUrlInfo {
       isValid: false,
       title: 'Unrecognized URL',
       isEmbedOnly: false,
-      statusNote: 'The URL provided does not match supported YouTube, Instagram, Facebook, or direct video patterns.',
+      statusNote: 'The URL provided does not match supported YouTube, TikTok, Instagram, Facebook, X/Twitter, Vimeo, Reddit, Twitch, Dailymotion, or direct video patterns.',
       badgeLabel: 'Unsupported',
     };
   } catch (err) {

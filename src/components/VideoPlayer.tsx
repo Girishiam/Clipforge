@@ -280,16 +280,24 @@ export const VideoPlayer: React.FC<VideoPlayerProps> = ({
           <div className="w-full h-full relative">
             <div id="yt-player-target" className="w-full h-full" />
           </div>
-        ) : source.isEmbedOnly && source.embedUrl ? (
-          /* Generic Platform Embed (IG / FB) */
-          <div className="w-full h-full relative">
-            <iframe
-              src={source.embedUrl}
-              className="w-full h-full border-0"
-              title={source.title}
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            />
+        ) : source.isEmbedOnly ? (
+          /* Generic Platform Embed (TikTok / IG / FB) */
+          <div className="w-full h-full relative flex items-center justify-center">
+            {source.embedUrl ? (
+              <iframe
+                src={source.embedUrl}
+                className="w-full h-full border-0"
+                title={source.title}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+              />
+            ) : (
+              <div className="text-center px-6 text-ivory/80 space-y-2">
+                <Film className="w-8 h-8 mx-auto text-coral animate-pulse" />
+                <p className="text-xs font-mono">Loading embedded video preview...</p>
+                <p className="text-[11px] text-ivory/50">You can set your timeframe and download the clip directly.</p>
+              </div>
+            )}
           </div>
         ) : (
           /* Native HTML5 Video Player */

@@ -25,12 +25,14 @@ interface TimeframeControlsProps {
   isLooping: boolean;
   isEmbed?: boolean;
   isDownloading?: boolean;
+  isDownloadingFull?: boolean;
   onRangeChange: (start: number, end: number) => void;
   onSeek: (time: number) => void;
   onPreviewSelection: () => void;
   onToggleLoop: () => void;
   onAddClip: (name: string) => void;
   onQuickExport: () => void;
+  onDownloadFullVideo?: () => void;
   onOpenOptions?: () => void;
 }
 
@@ -44,12 +46,14 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
   isLooping,
   isEmbed = false,
   isDownloading = false,
+  isDownloadingFull = false,
   onRangeChange,
   onSeek,
   onPreviewSelection,
   onToggleLoop,
   onAddClip,
   onQuickExport,
+  onDownloadFullVideo,
   onOpenOptions,
 }) => {
   const [startInput, setStartInput] = useState(formatTimestamp(startTime));
@@ -555,7 +559,7 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
         </div>
 
         {/* Clip Name & Save / Download */}
-        <div className="flex items-center space-x-2 flex-1 max-w-md justify-end">
+        <div className="flex flex-wrap items-center gap-2 flex-1 justify-end">
           <input
             type="text"
             value={clipName}
@@ -584,7 +588,7 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
             <span>Save Clip</span>
           </button>
 
-          {/* 1-Click Direct Download Button */}
+          {/* 1-Click Direct Clip Download Button */}
           <button
             onClick={() => {
               if (isStartFocused) handleCommitStart();
@@ -593,11 +597,11 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
                 onQuickExport();
               }
             }}
-            disabled={!validation.isValid || isDownloading}
+            disabled={!validation.isValid || isDownloading || isDownloadingFull}
             className={`px-4 py-2 text-xs font-semibold rounded flex items-center space-x-1.5 shadow-minimal transition-all cursor-pointer ${
               isDownloading
                 ? 'bg-coral/80 text-white cursor-wait'
-                : validation.isValid
+                : validation.isValid && !isDownloadingFull
                 ? 'bg-coral text-white hover:bg-coral-hover active:scale-[0.98]'
                 : 'bg-stone text-olive cursor-not-allowed'
             }`}
@@ -615,12 +619,40 @@ export const TimeframeControls: React.FC<TimeframeControlsProps> = ({
             )}
           </button>
 
+          {/* 1-Click Full Video Download Button */}
+          {onDownloadFullVideo && (
+            <button
+              onClick={onDownloadFullVideo}
+              disabled={isDownloading || isDownloadingFull}
+              className={`px-3.5 py-2 text-xs font-semibold rounded border flex items-center space-x-1.5 shadow-minimal transition-all cursor-pointer ${
+                isDownloadingFull
+                  ? 'bg-botanical/80 text-white border-botanical cursor-wait'
+                  : !isDownloading
+                  ? 'bg-surface hover:bg-botanical hover:text-white border-stone text-botanical active:scale-[0.98]'
+                  : 'bg-stone text-olive border-stone cursor-not-allowed'
+              }`}
+              title="Download the complete source video without trimming"
+            >
+              {isDownloadingFull ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Downloading Full...</span>
+                </>
+              ) : (
+                <>
+                  <Download className="w-3.5 h-3.5 text-coral" />
+                  <span>Full Video</span>
+                </>
+              )}
+            </button>
+          )}
+
           {/* More options button */}
           {onOpenOptions && (
             <button
               onClick={onOpenOptions}
               className="p-2 bg-surface hover:bg-stone/30 border border-stone rounded text-olive hover:text-botanical transition-colors"
-              title="More export options (record in browser, link file)"
+              title="More export options (full video quality, record in browser, link file)"
             >
               <MoreVertical className="w-3.5 h-3.5" />
             </button>

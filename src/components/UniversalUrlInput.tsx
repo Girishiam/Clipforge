@@ -14,7 +14,7 @@ import { parseVideoUrl, ParsedUrlInfo } from '../utils/urlParser';
 import { ClipSource } from '../types';
 
 interface UniversalUrlInputProps {
-  onSourceLoaded: (source: ClipSource) => void;
+  onSourceLoaded: (source: ClipSource, isMetadataUpdate?: boolean) => void;
   autoFocus?: boolean;
 }
 
@@ -42,7 +42,7 @@ export const UniversalUrlInput: React.FC<UniversalUrlInputProps> = ({
 
     const parsed = parseVideoUrl(trimmed);
     if (!parsed.isValid) {
-      setLoadingError('Please enter a valid video link (YouTube, Instagram, Facebook, or direct video stream).');
+      setLoadingError('Please enter a valid video link (YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, Twitch, or direct video stream).');
       return;
     }
 
@@ -78,24 +78,49 @@ export const UniversalUrlInput: React.FC<UniversalUrlInputProps> = ({
               title: data.title,
               author: data.author_name,
               thumbnailUrl: data.thumbnail_url || initialSource.thumbnailUrl,
-            });
+            }, true);
           }
         })
         .catch(() => {});
     } else if (parsed.isEmbedOnly) {
+      const initialDuration = parsed.platform === 'tiktok' ? 60 : 3600;
       const newSource: ClipSource = {
-        id: `embed-${Date.now()}`,
+        id: `${parsed.platform}-${parsed.videoId || 'video'}-${Date.now()}`,
         title: parsed.title,
         platform: parsed.platform,
         url: trimmed,
         originalUrl: trimmed,
-        duration: 3600,
+        videoId: parsed.videoId,
+        duration: initialDuration,
         isEmbedOnly: true,
         embedUrl: parsed.embedUrl,
         createdAt: Date.now(),
       };
       onSourceLoaded(newSource);
       setIsProcessing(false);
+
+      // Concurrently fetch exact title, duration, thumbnail, and resolved video ID via local metadata endpoint
+      fetch(`/api/metadata?url=${encodeURIComponent(trimmed)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (!data) return;
+          const resolvedId = data.id || newSource.videoId;
+          const resolvedEmbedUrl =
+            newSource.embedUrl ||
+            (parsed.platform === 'tiktok' && resolvedId
+              ? `https://www.tiktok.com/player/v1/${resolvedId}`
+              : undefined);
+          onSourceLoaded({
+            ...newSource,
+            videoId: resolvedId,
+            embedUrl: resolvedEmbedUrl,
+            title: data.title || newSource.title,
+            author: data.author || newSource.author,
+            thumbnailUrl: data.thumbnailUrl || newSource.thumbnailUrl,
+            duration: typeof data.duration === 'number' && data.duration > 0 ? data.duration : newSource.duration,
+          }, true);
+        })
+        .catch(() => {});
     } else if (parsed.directUrl) {
       const tempVideo = document.createElement('video');
       tempVideo.src = parsed.directUrl;
@@ -226,10 +251,13 @@ export const UniversalUrlInput: React.FC<UniversalUrlInputProps> = ({
             <span className="w-2 h-2 rounded-full bg-coral inline-block"></span>
             Paste Video Link
           </label>
-          <div className="flex items-center gap-1.5 text-[10px] font-mono text-olive">
+          <div className="flex flex-wrap items-center gap-1 text-[10px] font-mono text-olive">
             <span className="px-1.5 py-0.5 rounded bg-surface border border-stone">YouTube</span>
+            <span className="px-1.5 py-0.5 rounded bg-surface border border-stone">TikTok</span>
             <span className="px-1.5 py-0.5 rounded bg-surface border border-stone">Reels</span>
             <span className="px-1.5 py-0.5 rounded bg-surface border border-stone">Facebook</span>
+            <span className="px-1.5 py-0.5 rounded bg-surface border border-stone">X</span>
+            <span className="px-1.5 py-0.5 rounded bg-surface border border-stone">Vimeo</span>
             <span className="px-1.5 py-0.5 rounded bg-surface border border-stone">MP4</span>
           </div>
         </div>
@@ -256,7 +284,7 @@ export const UniversalUrlInput: React.FC<UniversalUrlInputProps> = ({
                 processAndLoadUrl(urlInput);
               }
             }}
-            placeholder="Paste any YouTube, Instagram, or Facebook link..."
+            placeholder="Paste any YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, or Twitch link..."
             className="w-full pl-10 pr-28 sm:pr-32 py-3 bg-ivory border border-stone rounded-md text-xs sm:text-sm font-mono text-botanical placeholder:text-olive focus:bg-white focus:border-coral focus:outline-none transition-colors"
           />
 

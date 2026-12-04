@@ -1,4 +1,15 @@
-export type SourcePlatform = 'local' | 'youtube' | 'instagram' | 'facebook' | 'direct_url';
+export type SourcePlatform =
+  | 'local'
+  | 'youtube'
+  | 'tiktok'
+  | 'instagram'
+  | 'facebook'
+  | 'twitter'
+  | 'vimeo'
+  | 'reddit'
+  | 'twitch'
+  | 'dailymotion'
+  | 'direct_url';
 
 export interface ClipSource {
   id: string;
