@@ -136,8 +136,8 @@ function processClipRequest(req, res, { url, start, end, title, quality, full })
     }, 1000);
   };
 
-  req.on('close', () => {
-    if (!res.writableEnded && pyProc.exitCode === null) {
+  res.on('close', () => {
+    if (!res.writableFinished && pyProc.exitCode === null) {
       try { pyProc.kill('SIGTERM'); } catch {}
       cleanupTemp(tempFilePath);
     }
