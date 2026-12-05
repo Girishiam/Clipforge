@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ClipSource, ClipRange } from '../types';
 import { formatTimestamp } from '../utils/timecode';
+import { apiUrl } from '../utils/api';
 
 interface ShareablePlanningModalProps {
   isOpen: boolean;
@@ -101,7 +102,7 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
         : `${source.title || 'Clip'}_${formatTimestamp(firstClip.start, false).replace(/:/g, '-')}`;
 
     try {
-      const response = await fetch('/api/clip', {
+      const response = await fetch(apiUrl('/api/clip'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(
@@ -123,6 +124,11 @@ export const ShareablePlanningModal: React.FC<ShareablePlanningModalProps> = ({
       });
 
       if (!response.ok) {
+        if (response.status === 405) {
+          throw new Error(
+            'Static host cannot run video downloads (HTTP 405). Deploy the Docker backend on Render/Railway and set VITE_API_BASE_URL in Vercel.'
+          );
+        }
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || `Download failed with HTTP ${response.status}`);
       }

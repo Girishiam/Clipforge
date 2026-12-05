@@ -11,6 +11,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { parseVideoUrl, ParsedUrlInfo } from '../utils/urlParser';
+import { apiUrl } from '../utils/api';
 import { ClipSource } from '../types';
 
 interface UniversalUrlInputProps {
@@ -99,8 +100,8 @@ export const UniversalUrlInput: React.FC<UniversalUrlInputProps> = ({
       onSourceLoaded(newSource);
       setIsProcessing(false);
 
-      // Concurrently fetch exact title, duration, thumbnail, and resolved video ID via local metadata endpoint
-      fetch(`/api/metadata?url=${encodeURIComponent(trimmed)}`)
+      // Concurrently fetch exact title, duration, thumbnail, and resolved video ID via backend metadata endpoint
+      fetch(apiUrl(`/api/metadata?url=${encodeURIComponent(trimmed)}`))
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (!data) return;

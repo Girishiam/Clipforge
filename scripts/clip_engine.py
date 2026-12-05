@@ -2,10 +2,13 @@ import sys
 import os
 import argparse
 import subprocess
-import static_ffmpeg
 
-# Ensure static ffmpeg & ffprobe are in PATH
-static_ffmpeg.add_paths()
+# Ensure static ffmpeg & ffprobe are in PATH when installed (fallback to system ffmpeg in Docker/Linux)
+try:
+    import static_ffmpeg
+    static_ffmpeg.add_paths()
+except ImportError:
+    pass
 
 def to_time_str(val):
     try:

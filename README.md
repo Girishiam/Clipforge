@@ -77,12 +77,18 @@ Open [http://localhost:5173](http://localhost:5173) in your browser.
 ### Personal / Team Use
 Run locally via `npm run dev` or a local Node service. This provides the fastest download speeds because clips download and render directly through your machine's connection.
 
-### Cloud Deployment (Render, Railway, Fly.io, or VPS)
-To host the full-stack app with the direct URL clipper API:
-1. Use a Node.js + Python Docker container or environment where `ffmpeg` and `yt-dlp` are present.
-2. The `/api/clip` endpoint handles video clipping requests and streams MP4 attachments back to the client.
+### Cloud Deployment (Render / Railway / Fly.io + Optional Vercel Frontend)
+Vercel static hosting cannot execute `yt-dlp` / `ffmpeg` or return >4.5 MB video downloads (causing `HTTP 405`). To enable full-video and clip downloads from YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, and Twitch on a live public URL:
 
-### Static Hosting (Vercel, Netlify, GitHub Pages)
-If deployed purely as a static frontend (without a backend server):
-- The app automatically falls back to **In-Browser Capture** and **Local File Clipping** (Canvas + MediaRecorder).
-- Full source video download shortcuts and timestamp links remain available in the **Export Options** menu.
+1. **Deploy the Docker backend on Render (free tier) or Railway:**
+   - Connect this GitHub repo to [Render](https://render.com) as a **Web Service** (or Blueprint using `render.yaml`) — it automatically uses the included `Dockerfile` (Node 20 + Python 3 + `yt-dlp` + `ffmpeg`) and runs `node server.mjs`.
+   - Verify it is live by visiting `https://<your-backend-url>/api/health`.
+   - *(Tip: The Docker container also serves the built frontend directly, so you can use that URL standalone without Vercel.)*
+2. **Connect your Vercel frontend (optional):**
+   - In your Vercel project **Settings → Environment Variables**, add:
+     `VITE_API_BASE_URL=https://<your-backend-url>`
+   - Redeploy Vercel. All `/api/clip` and `/api/metadata` calls will now route to your live backend.
+
+### Static-Only Hosting (Without Backend)
+If deployed purely as a static frontend without `VITE_API_BASE_URL`:
+- Direct URL downloads are unavailable; the app supports **Local File Clipping** (Canvas + MediaRecorder) and **In-Browser Capture** on desktop browsers.

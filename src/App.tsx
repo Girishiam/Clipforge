@@ -24,6 +24,7 @@ import {
   getStorageEstimate 
 } from './services/storage';
 import { exportClipsToCSV, formatTimestamp } from './utils/timecode';
+import { apiUrl } from './utils/api';
 import { 
   HeroFilmstripGraphic, 
   FeatureIngestGraphic, 
@@ -259,7 +260,7 @@ export const App: React.FC = () => {
       showToast(`Clipping video from ${formatTimestamp(cStart, false)} to ${formatTimestamp(cEnd, false)}... ⚡`);
 
       try {
-        const response = await fetch('/api/clip', {
+        const response = await fetch(apiUrl('/api/clip'), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -366,7 +367,7 @@ export const App: React.FC = () => {
       }
 
       // 3. All online platforms (YouTube, TikTok, Instagram, Facebook, X, Vimeo, Reddit, Twitch, Dailymotion)
-      const response = await fetch('/api/clip', {
+      const response = await fetch(apiUrl('/api/clip'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -378,6 +379,9 @@ export const App: React.FC = () => {
       });
 
       if (!response.ok) {
+        if (response.status === 405) {
+          throw new Error('Backend API not connected (HTTP 405). Set VITE_API_BASE_URL to your deployed backend server.');
+        }
         const errData = await response.json().catch(() => ({}));
         throw new Error(errData.error || 'Full video download failed');
       }
@@ -416,7 +420,7 @@ export const App: React.FC = () => {
         const c = clipsToExport[i];
         try {
           showToast(`Clipping ${i + 1}/${clipsToExport.length}: "${c.name}"...`);
-          const response = await fetch('/api/clip', {
+          const response = await fetch(apiUrl('/api/clip'), {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
